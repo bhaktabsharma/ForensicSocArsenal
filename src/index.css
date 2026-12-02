@@ -1,0 +1,205 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Dark is the default; [data-theme='light'] overrides.
+ * Dark palette from the project spec: bg #0B1120, bg2 #111B2E, accent #60A5FA, accent2 #FACC15.
+ * --warn-fg is a darker amber in light mode so warning TEXT keeps readable contrast.
+ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1120;
+  --bg2: #111b2e;
+  --card: rgba(255, 255, 255, 0.045);
+  --card-solid: #131d31;
+  --card-hover: rgba(255, 255, 255, 0.075);
+  --accent: #60a5fa;
+  --accent-fg: #07111f;
+  --accent-soft: rgba(96, 165, 250, 0.14);
+  --warn: #facc15;
+  --warn-fg: #facc15;
+  --warn-soft: rgba(250, 204, 21, 0.12);
+  --fg: #e5edf8;
+  --muted: #94a3b8;
+  --line: rgba(255, 255, 255, 0.09);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.13);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.13);
+  --glass: rgba(17, 27, 46, 0.72);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --bg-glow: radial-gradient(1200px 500px at 85% -10%, rgba(96, 165, 250, 0.09), transparent 60%);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f8fc;
+  --bg2: #ffffff;
+  --card: #ffffff;
+  --card-solid: #ffffff;
+  --card-hover: #f1f5fb;
+  --accent: #2563eb;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(37, 99, 235, 0.09);
+  --warn: #eab308;
+  --warn-fg: #854d0e;
+  --warn-soft: rgba(234, 179, 8, 0.15);
+  --fg: #172033;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --ok: #047857;
+  --ok-soft: rgba(4, 120, 87, 0.09);
+  --glass: rgba(255, 255, 255, 0.78);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -14px rgba(15, 23, 42, 0.18);
+  --bg-glow: radial-gradient(1200px 500px at 85% -10%, rgba(37, 99, 235, 0.07), transparent 60%);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-card-solid: var(--card-solid);
+  --color-card-hover: var(--card-hover);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-soft: var(--warn-soft);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  }
+  .card {
+    @apply rounded-xl border border-line bg-card;
+    box-shadow: var(--shadow);
+  }
+  .card-pad {
+    @apply rounded-xl border border-line bg-card p-4;
+    box-shadow: var(--shadow);
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-[13px] font-medium text-fg transition-colors select-none;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--card-hover);
+  }
+  .btn:disabled {
+    @apply cursor-not-allowed opacity-50;
+  }
+  .btn-primary {
+    @apply border-transparent bg-accent text-accent-fg;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent);
+    filter: brightness(1.08);
+  }
+  .btn-danger {
+    @apply border-transparent bg-danger text-white;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger);
+    filter: brightness(1.08);
+  }
+  .btn-ghost {
+    @apply border-transparent bg-transparent;
+  }
+  .btn-sm {
+    @apply px-2 py-1 text-xs;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-bg2 px-3 py-1.5 text-[13px] text-fg placeholder:text-muted/70;
+  }
+  .input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .label {
+    @apply mb-1 block text-xs font-medium text-muted;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none whitespace-nowrap;
+  }
+  .mono {
+    @apply font-mono text-[12.5px];
+  }
+  .tbl {
+    @apply w-full border-collapse text-[13px];
+  }
+  .tbl th {
+    @apply sticky top-0 z-[1] border-b border-line bg-bg2 px-3 py-2 text-left text-[11px] font-semibold tracking-wide text-muted uppercase;
+  }
+  .tbl td {
+    @apply border-b border-line/60 px-3 py-1.5 align-top;
+  }
+  .tbl tbody tr:hover {
+    background: var(--card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
