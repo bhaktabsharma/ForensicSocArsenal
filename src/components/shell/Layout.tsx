@@ -37,8 +37,11 @@ export function Layout() {
         <Topbar onMenu={() => setMobileNav(true)} onSearch={() => setPalette(true)} />
         <main id="main" className="min-h-0 flex-1 overflow-y-auto">
           <ErrorBoundary resetKey={loc.pathname}>
-            <Suspense fallback={<div className="grid place-items-center p-16 text-muted"><Loader2 className="animate-spin" /></div>}>
-              <Outlet />
+            <Suspense fallback={<><div className="route-bar" role="progressbar" aria-label="Loading" /><div className="grid place-items-center p-16 text-muted"><Loader2 className="animate-spin" /></div></>}>
+              {/* Keyed by route so each page fades in once; opacity only, so layout never jumps. */}
+              <div key={loc.pathname} className="route-in">
+                <Outlet />
+              </div>
             </Suspense>
           </ErrorBoundary>
         </main>

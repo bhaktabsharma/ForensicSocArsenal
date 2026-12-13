@@ -6,6 +6,7 @@ import { useFavoriteTools, useRecentTools } from '../hooks/useToolData';
 import { formatRelative } from '../lib/format';
 import { TOOLS, TOOL_BY_ID, isWorking, toolRoute } from '../registry/tools';
 import { EmptyState, Panel, SeverityBadge, Stat, Badge } from '../components/ui';
+import { CoverageHero } from './CoverageHero';
 
 const QUICK = ['multi-hash-generator', 'hex-viewer', 'strings-extractor', 'ioc-extractor', 'entropy-analyzer', 'timestamp-converter', 'file-signature-detector', 'cidr-calculator'];
 
@@ -43,6 +44,8 @@ export default function Dashboard() {
         <h1 className="text-xl font-semibold">Overview</h1>
         <p className="text-[13px] text-muted">Everything here is read from this browser's local storage. Nothing is uploaded and no figures are simulated.</p>
       </div>
+
+      <CoverageHero />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
         <Stat label="Tools available" value={working} sub={`of ${tools.length} registered`} />
@@ -125,7 +128,7 @@ export default function Dashboard() {
         <Panel title="Quick access">
           <div className="grid grid-cols-2 gap-2">
             {quick.map((t) => (
-              <Link key={t.id} to={toolRoute(t)} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px] transition-colors hover:border-accent/50 hover:bg-card-hover">
+              <Link key={t.id} to={toolRoute(t)} className="card-link flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-[13px]">
                 <Wrench size={14} className="shrink-0 text-accent" aria-hidden /> <span className="truncate">{t.name}</span>
               </Link>
             ))}

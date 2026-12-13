@@ -29,6 +29,33 @@ export interface ReadLinesResult {
   gzip: boolean;
   /** U+FFFD characters produced by invalid UTF-8 (the decoder substitutes them, it never fails). */
   replacementChars: number;
+  /** How the bytes were decoded. UTF-16 is detected from a BOM or, failing that, from the NUL pattern of the first bytes. */
+  encoding: TextEncoding;
+}
+
+export type TextEncoding = 'utf-8' | 'utf-16le' | 'utf-16be';
+
+/**
+ * Windows tools (wevtutil, schtasks, PowerShell redirection, Autoruns) often write UTF-16. Decoding that as UTF-8 yields text
+ * with a NUL between every character, which nothing downstream can match. A BOM is decisive; without one, ASCII-heavy UTF-16
+ * has NUL in every other byte and almost never in the other positions.
+ */
+export function detectEncoding(head: Uint8Array): TextEncoding {
+  if (head.length >= 2 && head[0] === 0xff && head[1] === 0xfe) return 'utf-16le';
+  if (head.length >= 2 && head[0] === 0xfe && head[1] === 0xff) return 'utf-16be';
+  if (head.length >= 3 && head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf) return 'utf-8';
+  const n = Math.min(head.length, 1024) & ~1;
+  if (n < 8) return 'utf-8';
+  let even = 0;
+  let odd = 0;
+  for (let i = 0; i < n; i += 2) {
+    if (head[i] === 0) even++;
+    if (head[i + 1] === 0) odd++;
+  }
+  const pairs = n / 2;
+  if (odd / pairs >= 0.3 && even / pairs <= 0.02) return 'utf-16le';
+  if (even / pairs >= 0.3 && odd / pairs <= 0.02) return 'utf-16be';
+  return 'utf-8';
 }
 
 export const DEFAULT_MAX_LINES = 2_000_000;
@@ -132,7 +159,7 @@ export async function readLines(source: Blob | string, onLine: (line: string, li
     }
     sp.finish();
     const more = sp.dropped || (sp.done && consumed < total);
-    return { lines: sp.lines, bytes: consumed, truncatedLines: sp.truncatedLines, stoppedEarly: more ? 'max-lines' : null, gzip: false, replacementChars: sp.replacementChars };
+    return { lines: sp.lines, bytes: consumed, truncatedLines: sp.truncatedLines, stoppedEarly: more ? 'max-lines' : null, gzip: false, replacementChars: sp.replacementChars, encoding: 'utf-8' };
   }
 
   let isGzip = false;
@@ -156,7 +183,34 @@ export async function readLines(source: Blob | string, onLine: (line: string, li
   }
 
   const reader = stream.getReader();
-  const decoder = new TextDecoder('utf-8');
+  let decoder: TextDecoder | null = null;
+  let encoding: TextEncoding = 'utf-8';
+  /** Chunks held back until enough bytes arrive to detect the encoding. */
+  let held: Uint8Array[] = [];
+  let heldLen = 0;
+  const concat = (parts: Uint8Array[], total: number) => {
+    const out = new Uint8Array(total);
+    let o = 0;
+    for (const p of parts) {
+      out.set(p, o);
+      o += p.length;
+    }
+    return out;
+  };
+  const decodeChunk = (chunk: Uint8Array, flush: boolean): string => {
+    if (!decoder) {
+      held.push(chunk);
+      heldLen += chunk.length;
+      if (heldLen < 1024 && !flush) return '';
+      const all = concat(held, heldLen);
+      held = [];
+      heldLen = 0;
+      encoding = detectEncoding(all);
+      decoder = new TextDecoder(encoding);
+      return decoder.decode(all, { stream: !flush });
+    }
+    return decoder.decode(chunk, { stream: !flush });
+  };
   let bytes = 0;
   let stopped: ReadLinesResult['stoppedEarly'] = null;
   let lastYield = performance.now();
@@ -171,7 +225,7 @@ export async function readLines(source: Blob | string, onLine: (line: string, li
         stopped = 'max-bytes';
       }
       bytes += chunk.length;
-      sp.push(decoder.decode(chunk, { stream: true }));
+      sp.push(decodeChunk(chunk, false));
       opts.onProgress?.(isGzip ? compressedRead : bytes, source.size);
       if (stopped || sp.done) break;
       if (performance.now() - lastYield > 30) {
@@ -179,7 +233,7 @@ export async function readLines(source: Blob | string, onLine: (line: string, li
         lastYield = performance.now();
       }
     }
-    if (!stopped && !sp.done) sp.push(decoder.decode());
+    if (!sp.done) sp.push(decodeChunk(new Uint8Array(0), true));
     sp.finish();
     if (sp.done && !stopped) {
       if (sp.dropped) stopped = 'max-lines';
@@ -192,5 +246,5 @@ export async function readLines(source: Blob | string, onLine: (line: string, li
   } finally {
     await reader.cancel().catch(() => undefined);
   }
-  return { lines: sp.lines, bytes, truncatedLines: sp.truncatedLines, stoppedEarly: stopped, gzip: isGzip, replacementChars: sp.replacementChars };
+  return { lines: sp.lines, bytes, truncatedLines: sp.truncatedLines, stoppedEarly: stopped, gzip: isGzip, replacementChars: sp.replacementChars, encoding };
 }

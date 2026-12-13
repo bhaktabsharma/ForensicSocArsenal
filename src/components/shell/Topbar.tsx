@@ -96,7 +96,7 @@ function Notifications() {
       trigger={({ toggle, open }) => (
         <button className="btn btn-ghost relative" onClick={() => (toggle(), open && markAllRead())} aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`} aria-expanded={open}>
           <Bell size={15} />
-          {unread > 0 && <span className="absolute top-1 right-1.5 size-2 rounded-full bg-warn" aria-hidden />}
+          {unread > 0 && <span className="pulse-dot absolute top-1 right-1.5 size-2 rounded-full bg-warn text-warn" aria-hidden />}
         </button>
       )}
     >
@@ -134,7 +134,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   return (
     <header className="glass sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line px-3 sm:px-4 no-print">
       <button className="btn btn-ghost lg:hidden" onClick={onMenu} aria-label="Open navigation"><Menu size={18} /></button>
-      <button onClick={onSearch} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-bg2/70 px-3 text-left text-[13px] text-muted transition-colors hover:border-accent/50 sm:max-w-md" aria-label="Search tools (Ctrl+K)">
+      <button onClick={onSearch} className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-bg2/70 px-3 text-left text-[13px] text-muted transition-[border-color,box-shadow] duration-200 hover:border-accent/50 hover:shadow-[0_0_0_3px_var(--accent-soft)] sm:max-w-md" aria-label="Search tools (Ctrl+K)">
         <Search size={15} aria-hidden />
         <span className="flex-1 truncate">Search tools…</span>
         <kbd className="hidden rounded border border-line px-1.5 py-0.5 text-[10px] sm:inline">Ctrl K</kbd>
@@ -144,7 +144,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
       <CaseSelector />
       <Notifications />
       <button className="btn btn-ghost" onClick={() => setPrefs({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })} aria-label={`Switch to ${prefs.theme === 'dark' ? 'light' : 'dark'} theme`} title="Toggle theme">
-        {prefs.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+        <span key={prefs.theme} className="swap-in grid">{prefs.theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}</span>
       </button>
       <Link to="/docs" className="btn btn-ghost hidden sm:inline-flex" aria-label="Help and documentation" title="Help"><CircleHelp size={15} /></Link>
       <Link to="/settings" className="btn btn-ghost hidden sm:inline-flex" aria-label="Settings" title="Settings"><Settings size={15} /></Link>

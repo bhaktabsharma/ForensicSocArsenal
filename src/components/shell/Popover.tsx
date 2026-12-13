@@ -21,7 +21,7 @@ export function Popover({ trigger, children, align = 'right', label, width = 'w-
     <div className="relative" ref={ref}>
       {trigger({ open, toggle: () => setOpen((o) => !o) })}
       {open && (
-        <div role="dialog" aria-label={label} className={`glass card absolute top-full z-40 mt-2 max-h-[70vh] overflow-auto ${width} max-w-[calc(100vw-1.5rem)] ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <div role="dialog" aria-label={label} className={`pop-in glass card absolute top-full z-40 mt-2 max-h-[70vh] overflow-auto ${width} max-w-[calc(100vw-1.5rem)] ${align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}>
           {children(() => setOpen(false))}
         </div>
       )}

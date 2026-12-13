@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { ChevronDown, ChevronRight, PanelLeftClose, PanelLeftOpen, Search, ShieldCheck, X } from 'lucide-react';
+import { ChevronRight, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react';
 import { setPrefs, usePrefs } from '../../lib/prefs';
 import { CATEGORIES } from '../../registry/categories';
 import { tokenize } from '../../registry/search';
@@ -45,13 +45,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }: { mobileOpen: boolean; on
 
   return (
     <>
-      {mobileOpen && <div className="fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={onCloseMobile} aria-hidden />}
+       {mobileOpen && <div className="backdrop-in fixed inset-0 z-30 bg-black/50 lg:hidden" onClick={onCloseMobile} aria-hidden />}
       <aside
         aria-label="Primary navigation"
         className={`glass fixed inset-y-0 left-0 z-40 flex flex-col border-r border-line transition-[transform,width] duration-200 lg:static lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'w-[60px]' : 'w-[272px]'}`}
       >
         <div className={`flex h-14 shrink-0 items-center gap-2 border-b border-line ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
-          <div className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent text-accent-fg"><ShieldCheck size={18} aria-hidden /></div>
+          <BrandMark />
           {!collapsed && (
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate text-[13px] font-semibold">DFIR &amp; SOC Platform</div>
@@ -94,6 +94,18 @@ export function Sidebar({ mobileOpen, onCloseMobile }: { mobileOpen: boolean; on
   );
 }
 
+/** The favicon's lens: its ring draws once when the app opens. */
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 64 64" className="size-8 shrink-0" aria-hidden>
+      <rect width="64" height="64" rx="14" fill="var(--accent)" />
+      <circle className="lens-ring" cx="28" cy="28" r="14" fill="none" stroke="var(--accent-fg)" strokeWidth="4.5" strokeLinecap="round" />
+      <line x1="39" y1="39" x2="51" y2="51" stroke="var(--accent-fg)" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="28" cy="28" r="3.2" fill="#FACC15" />
+    </svg>
+  );
+}
+
 function CategoryBlock({ c, Icon, collapsed, open, hasActive, count, onToggle, children }: {
   c: CategoryDef; Icon: ReturnType<typeof iconFor>; collapsed: boolean; open: boolean; hasActive: boolean; count: string; onToggle: () => void; children: React.ReactNode;
 }) {
@@ -110,11 +122,15 @@ function CategoryBlock({ c, Icon, collapsed, open, hasActive, count, onToggle, c
           <>
             <span className="min-w-0 flex-1 truncate">{c.name}</span>
             <span className="text-[11px] font-normal text-muted tabular-nums" title="working / total">{count}</span>
-            {open ? <ChevronDown size={14} className="text-muted" /> : <ChevronRight size={14} className="text-muted" />}
+            <ChevronRight size={14} className={`text-muted transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
           </>
         )}
       </button>
-      {open && <div className="mt-0.5 mb-1.5 ml-4 border-l border-line pl-1.5">{children}</div>}
+      <div className="reveal-rows" data-open={open} aria-hidden={!open}>
+        <div>
+          <div className="mt-0.5 mb-1.5 ml-4 border-l border-line pl-1.5" {...(open ? {} : { inert: true })}>{children}</div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -128,7 +144,7 @@ function ToolLink({ t, onNavigate }: { t: ToolDef; onNavigate: () => void }) {
       end={t.kind === 'page'}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `relative flex items-center gap-2 rounded-md py-1 pr-2 pl-2.5 text-[12.5px] transition-colors hover:bg-card-hover ${isActive ? 'bg-accent-soft font-medium text-accent' : isWorking(t) ? 'text-fg' : 'text-muted'}`
+        `relative flex items-center gap-2 rounded-md py-1 pr-2 pl-2.5 text-[12.5px] transition-[background-color,color,padding] duration-150 hover:bg-card-hover hover:pl-3 ${isActive ? 'bg-accent-soft font-medium text-accent' : isWorking(t) ? 'text-fg' : 'text-muted'}`
       }
     >
       {({ isActive }) => (

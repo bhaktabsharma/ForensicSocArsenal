@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { analyzeAuth, AuthCollector, failedAttempts, recognizeAuth, type AuthEvent } from './auth';
 import { detectJournalFormat, parseJournalExport, parseJournalJsonLine } from './journal';
-import { readLines } from './lines';
+import { detectEncoding, readLines } from './lines';
 import { histogram } from './histogram';
 import { ipInfo } from './ip';
 import { loadLog, topN, topPatterns } from './load';
@@ -16,6 +16,67 @@ const collect = async (src: Blob | string, opts = {}) => {
 };
 
 describe('readLines', () => {
+  describe('UTF-16 input', () => {
+    const u16le = (s: string, bom = true) => {
+      const out = new Uint8Array((s.length + (bom ? 1 : 0)) * 2);
+      let o = 0;
+      if (bom) { out[o++] = 0xff; out[o++] = 0xfe; }
+      for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out[o++] = c & 0xff; out[o++] = c >> 8; }
+      return out;
+    };
+    const u16be = (s: string, bom = true) => {
+      const out = new Uint8Array((s.length + (bom ? 1 : 0)) * 2);
+      let o = 0;
+      if (bom) { out[o++] = 0xfe; out[o++] = 0xff; }
+      for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); out[o++] = c >> 8; out[o++] = c & 0xff; }
+      return out;
+    };
+
+    it('decodes UTF-16LE with a BOM and strips the BOM', async () => {
+      const { lines, res } = await collect(blob(u16le('first line\r\nsecond \u00e9\r\n')));
+      expect(lines).toEqual(['first line', 'second \u00e9']);
+      expect(res.encoding).toBe('utf-16le');
+    });
+    it('decodes UTF-16BE with a BOM', async () => {
+      const { lines, res } = await collect(blob(u16be('alpha\nbeta\n')));
+      expect(lines).toEqual(['alpha', 'beta']);
+      expect(res.encoding).toBe('utf-16be');
+    });
+    it('detects BOM-less UTF-16LE from the NUL pattern', async () => {
+      const { lines, res } = await collect(blob(u16le('Task Name,Status\r\nUpdater,Ready\r\n', false)));
+      expect(lines).toEqual(['Task Name,Status', 'Updater,Ready']);
+      expect(res.encoding).toBe('utf-16le');
+    });
+    it('detects BOM-less UTF-16BE from the NUL pattern', async () => {
+      const { lines } = await collect(blob(u16be('Task Name,Status\nUpdater,Ready\n', false)));
+      expect(lines).toEqual(['Task Name,Status', 'Updater,Ready']);
+    });
+    it('keeps a code unit that is split across stream chunks intact', async () => {
+      const bytes = u16le('abc\ndef\n'.repeat(400));
+      const odd = new Blob([bytes.subarray(0, 1025) as BlobPart, bytes.subarray(1025) as BlobPart]);
+      const { lines } = await collect(odd);
+      expect(lines.length).toBe(800);
+      expect(lines.every((l) => l === 'abc' || l === 'def')).toBe(true);
+    });
+    it('decodes UTF-16 inside gzip', async () => {
+      const { lines, res } = await collect(blob(gzipSync(u16le('one\ntwo\n'))));
+      expect(lines).toEqual(['one', 'two']);
+      expect(res.gzip).toBe(true);
+      expect(res.encoding).toBe('utf-16le');
+    });
+    it('does not mistake ordinary UTF-8 (or a short file) for UTF-16', () => {
+      expect(detectEncoding(new TextEncoder().encode('plain ascii text with no nul bytes at all'))).toBe('utf-8');
+      expect(detectEncoding(new TextEncoder().encode('\u00e9\u00e8\u00ea \u4e2d\u6587 text'))).toBe('utf-8');
+      expect(detectEncoding(new Uint8Array([0x61, 0x00]))).toBe('utf-8');
+      expect(detectEncoding(new Uint8Array(0))).toBe('utf-8');
+      expect(detectEncoding(new Uint8Array([0xef, 0xbb, 0xbf, 0x61]))).toBe('utf-8');
+    });
+    it('reports utf-8 for plain input and for string sources', async () => {
+      expect((await collect(blob('a\nb\n'))).res.encoding).toBe('utf-8');
+      expect((await collect('a\nb\n')).res.encoding).toBe('utf-8');
+    });
+  });
+
   it('splits LF, CRLF and a final line without newline', async () => {
     const { lines, res } = await collect(blob('a\nb\r\nc'));
     expect(lines).toEqual(['a', 'b', 'c']);

@@ -2,7 +2,7 @@
 
 _Generated from `src/registry/tools.ts` by `npm run docs:matrix`. Do not edit by hand._
 
-**220 tools:** 55 implemented, 5 partial, 160 planned, 0 unsupported.
+**220 tools:** 68 implemented, 5 partial, 147 planned, 0 unsupported.
 
 Plus 8 in-app pages (Dashboard, Cases, Evidence, IOC Manager, Timeline, Reports, Settings, Help), which are listed below with the tools of their category. Registry total: 228 entries.
 
@@ -151,34 +151,34 @@ Plus 8 in-app pages (Dashboard, Cases, Evidence, IOC Manager, Timeline, Reports,
 | LNK File Analyzer | Planned | 5 |  |
 | Jump List Analyzer | Planned | 5 |  |
 | USB History Analyzer | Planned | 5 |  |
-| Windows Defender Log Analyzer | Planned | 2 |  |
-| PowerShell Log Analyzer | Planned | 2 |  |
-| RDP Log Analyzer | Planned | 2 |  |
-| Scheduled Task Analyzer | Planned | 2 |  |
-| Autoruns Artifact Analyzer | Planned | 2 |  |
 | Windows Timeline Analyzer | Planned | 4 |  |
 | Browser History Analyzer | Planned | 4 |  |
 | Recycle Bin Artifact Analyzer | Planned | 5 |  |
 | Windows Event Correlation | Planned | 5 |  |
 | Login Activity Analyzer | Planned | 5 |  |
 | Windows Forensic Report Generator | Planned | 5 |  |
+| Windows Defender Log Analyzer | Implemented | 1 | Event XML exports (wevtutil qe "Microsoft-Windows-Windows Defender/Operational" /f:xml, Get-WinEvent … ToXml()) from the Defender or Microsoft Antimalware provider; UTF-8 or UTF-16, several files at once |
+| RDP Log Analyzer | Implemented | 1 | Event XML exports (wevtutil qe … /f:xml, Get-WinEvent … ToXml()) of Security (4624, 4625, 4634, 4647, 4778, 4779), TerminalServices-RemoteConnectionManager (1149), TerminalServices-LocalSessionManager (21–25, 39, 40) and RdpCoreTS (131); UTF-8 or UTF-16, several files at once |
+| PowerShell Log Analyzer | Implemented | 1 | Event XML exports (wevtutil qe … /f:xml, Get-WinEvent … ToXml()) of Microsoft-Windows-PowerShell/Operational and Windows PowerShell; Start-Transcript text files; ConsoleHost_history.txt; .ps1 script text; UTF-8 or UTF-16, several files at once |
+| Autoruns Artifact Analyzer | Implemented | 1 | autorunsc -c (CSV) and -ct (tab-separated) output, and the Autoruns "Save" CSV, with English column names; -s (signatures) and -h (hashes) recommended; UTF-8 or UTF-16, several files at once |
+| Scheduled Task Analyzer | Implemented | 1 | Task Scheduler XML (files from C:\Windows\System32\Tasks, schtasks /query /xml, Export…; UTF-8 or UTF-16, several at once) and schtasks /query /fo csv /v output with English column names |
 
 ## Linux Forensics
 
 | Tool | Status | Phase | Formats / notes |
 | --- | --- | --- | --- |
-| Bash History Analyzer | Planned | 2 |  |
-| Cron Job Analyzer | Planned | 2 |  |
-| Linux Process Artifact Parser | Planned | 2 |  |
-| Linux Network Log Analyzer | Planned | 2 |  |
-| Systemd Service Analyzer | Planned | 2 |  |
-| Linux Persistence Indicator Detector | Planned | 2 |  |
-| Linux File Metadata Analyzer | Planned | 2 |  |
+| Linux Network Log Analyzer | Implemented | 1 | Plain-text or .gz ufw.log / kern.log / syslog / messages, or `journalctl -k` text, containing netfilter LOG lines (IN= OUT= SRC= DST= ...); pasted text |
+| Linux Process Artifact Parser | Implemented | 1 | Plain text from ps aux / ps -ef / ps -eo / ps axjf, /proc/<pid>/status, cmdline, environ, ls -l of exe, cwd and fd, /proc/net/tcp\|udp, ss -tulpn, netstat -tulpn; several artefacts in one file or pasted text |
+| Linux File Metadata Analyzer | Implemented | 1 | Plain text from GNU stat, ls -l / -lR / -li / --full-time / --time-style=iso\|long-iso\|full-iso, and find -ls (English month names); several in one file; pasted text |
+| Linux Persistence Indicator Detector | Implemented | 1 | Plain-text configuration files, several at once (each type is recognised by name and content and can be overridden): crontabs, systemd units and timers, shell start-up files, ld.so.preload and ld.so.conf, passwd, shadow, group, authorized_keys, sshd_config, sudoers, udev .rules, XDG .desktop, PAM service files, rc.local and init scripts |
 | Syslog Analyzer | Implemented | 1 | Plain-text or .gz syslog files (/var/log/syslog, messages, kern.log, ...) with classic, RFC 3164 (PRI), RFC 5424 or ISO 8601 timestamps; pasted text |
 | Journal Export Analyzer | Implemented | 1 | journalctl -o export, -o json (one object per line) and -o short-iso text; pasted text or a file (export files up to 256 MiB) |
 | Linux Auth Log Analyzer | Implemented | 1 | Plain-text or .gz auth.log / secure files, journalctl text/JSON/export output; pasted text |
 | SSH Authentication Analyzer | Implemented | 1 | Plain-text or .gz auth.log / secure files, journalctl text/JSON/export output; pasted text |
 | Linux Timeline Generator | Partial | 1 | Same inputs as the Syslog Analyzer and Journal Export Analyzer; one file per run Limitation: Partial by design: only log events are covered. Filesystem metadata (stat / ls -l output) is not included yet, and several logs cannot be merged in one run. |
+| Bash History Analyzer | Implemented | 1 | Plain-text or .gz ~/.bash_history and ~/.zsh_history (including extended history), or a plain list of commands; pasted text. fish history is detected but not parsed |
+| Cron Job Analyzer | Implemented | 1 | Plain-text or .gz output of crontab -l, /var/spool/cron/crontabs/<user>, /etc/crontab or a file from /etc/cron.d; pasted text |
+| Systemd Service Analyzer | Implemented | 1 | Plain-text or .gz unit files and drop-ins (for example override.conf), from /etc/systemd/system, /usr/lib/systemd/system or ~/.config/systemd/user; pasted text. One file per run |
 
 ## Email & Phishing Forensics
 
@@ -249,6 +249,7 @@ Plus 8 in-app pages (Dashboard, Cases, Evidence, IOC Manager, Timeline, Reports,
 | Reports _(also listed under Reports & Evidence)_ | Partial | 1 | In-app page Limitation: PDF output uses the browser's Print → Save as PDF on the generated report; there is no built-in PDF generator yet. |
 | IOC Extractor _(also listed under File & Hash Forensics)_ | Implemented | 1 | Pasted text, or any file (strings are extracted first) |
 | IOC Defanger/Refanger _(also listed under Investigation Workspace)_ | Implemented | 1 | Text |
+| Regex Tester _(also listed under Investigation Workspace)_ | Implemented | 1 | Text (pasted); a JavaScript (ECMAScript) pattern with the flags i, m, s, u or v |
 | Failed Login Analyzer | Implemented | 1 | Plain-text or .gz auth.log / secure files, journalctl text/JSON/export output; pasted text |
 | Brute-Force Detector | Implemented | 1 | Plain-text or .gz auth.log / secure files, journalctl text/JSON/export output; pasted text |
 | Security Log Analyzer | Planned | 2 |  |
@@ -315,7 +316,7 @@ Plus 8 in-app pages (Dashboard, Cases, Evidence, IOC Manager, Timeline, Reports,
 | SHA-256 Integrity Verifier | Implemented | 1 | Any file + hash |
 | IP Address Validator | Implemented | 1 | Text (one per line) |
 | CIDR Calculator | Implemented | 1 | Text |
-| Regex Tester | Planned | 2 | Must run in a Worker with a hard timeout so a bad pattern cannot freeze the tab. |
+| Regex Tester | Implemented | 1 | Text (pasted); a JavaScript (ECMAScript) pattern with the flags i, m, s, u or v |
 | CyberChef-Style Decoder | Planned | 2 |  |
 | Chain of Custody Generator _(also listed under Reports & Evidence)_ | Planned | 2 | The custody log itself is already recorded in the Evidence page. |
 | Forensic Report Generator _(also listed under Reports & Evidence)_ | Planned | 3 |  |

@@ -50,9 +50,18 @@ function load(): Prefs {
 let state: Prefs = load();
 const listeners = new Set<() => void>();
 
-function applyTheme(theme: Prefs['theme']) {
+let themeTimer: ReturnType<typeof setTimeout> | undefined;
+
+function applyTheme(theme: Prefs['theme'], animate = false) {
   if (typeof document === 'undefined') return;
-  document.documentElement.setAttribute('data-theme', theme);
+  const root = document.documentElement;
+  if (animate && root.getAttribute('data-theme') !== theme) {
+    // A short colour cross-fade; the class is removed again so ordinary hover transitions are not slowed down.
+    root.classList.add('theme-switching');
+    clearTimeout(themeTimer);
+    themeTimer = setTimeout(() => root.classList.remove('theme-switching'), 320);
+  }
+  root.setAttribute('data-theme', theme);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0B1120' : '#F5F8FC');
 }
 
@@ -67,7 +76,7 @@ export function setPrefs(patch: Partial<Prefs>): void {
   } catch {
     // Storage can be blocked (private mode); preferences then last for the session only.
   }
-  if (patch.theme) applyTheme(state.theme);
+  if (patch.theme) applyTheme(state.theme, true);
   listeners.forEach((l) => l());
 }
 

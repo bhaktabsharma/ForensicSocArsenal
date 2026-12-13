@@ -18,6 +18,8 @@
     "docs:matrix": "UPDATE_MATRIX=1 vitest run src/registry"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.0",
+    "@fontsource-variable/geist-mono": "^5.3.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "hash-wasm": "^4.13.0",

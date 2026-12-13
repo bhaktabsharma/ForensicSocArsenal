@@ -1,7 +1,8 @@
-import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { AlertTriangle, Check, CircleAlert, Copy, Info, Loader2, Play, RotateCcw, Square, X, type LucideIcon } from 'lucide-react';
 import type { Severity } from '../db/schema';
 import { copyText } from '../lib/export';
+import { CountUp } from './CountUp';
 import type { ToolStatus } from '../registry/types';
 
 export type Tone = 'neutral' | 'accent' | 'ok' | 'warn' | 'danger';
@@ -24,7 +25,12 @@ export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; chil
 
 const SEV_TONE: Record<Severity, Tone> = { info: 'neutral', low: 'accent', medium: 'warn', high: 'danger', critical: 'danger' };
 export function SeverityBadge({ severity }: { severity: Severity }) {
-  return <Badge tone={SEV_TONE[severity]}>{severity === 'critical' ? '● critical' : severity}</Badge>;
+  return (
+    <Badge tone={SEV_TONE[severity]}>
+      {severity === 'critical' && <span className="pulse-dot size-1.5 rounded-full bg-current" aria-hidden />}
+      {severity}
+    </Badge>
+  );
 }
 
 const STATUS_TONE: Record<ToolStatus, Tone> = { implemented: 'ok', partial: 'warn', planned: 'neutral', unsupported: 'danger' };
@@ -35,7 +41,7 @@ export function StatusBadge({ status }: { status: ToolStatus }) {
 export function Notice({ tone = 'accent', title, children }: { tone?: Tone; title?: string; children: ReactNode }) {
   const Icon = tone === 'danger' ? CircleAlert : tone === 'warn' ? AlertTriangle : tone === 'ok' ? Check : Info;
   return (
-    <div role={tone === 'danger' ? 'alert' : 'note'} className={`flex gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] ${TONE[tone]}`}>
+    <div role={tone === 'danger' ? 'alert' : 'note'} className={`settle flex gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] ${TONE[tone]}`}>
       <Icon size={16} className="mt-0.5 shrink-0" aria-hidden />
       <div className="min-w-0 text-fg">
         {title && <div className="font-semibold">{title}</div>}
@@ -77,7 +83,7 @@ export function ProgressBar({ value, label }: { value: number | null; label?: st
   return (
     <div className="flex items-center gap-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined} aria-label={label ?? 'Progress'}>
       <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
-        <div className={`h-full rounded-full bg-accent transition-[width] ${pct === null ? 'w-1/3 animate-pulse' : ''}`} style={pct === null ? undefined : { width: `${pct}%` }} />
+        <div className={`h-full rounded-full bg-accent ${pct === null ? 'progress-indeterminate' : 'progress-fill transition-[width] duration-300 ease-out'}`} style={pct === null ? undefined : { width: `${pct}%` }} />
       </div>
       <span className="w-9 text-right text-xs text-muted tabular-nums">{pct === null ? '…' : `${pct}%`}</span>
     </div>
@@ -134,19 +140,34 @@ export function Field({ label, hint, children, htmlFor }: { label: string; hint?
 }
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  const list = useRef<HTMLDivElement>(null);
+  const [ink, setInk] = useState<{ x: number; w: number } | null>(null);
+  const measure = () => {
+    const el = list.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (el) setInk({ x: el.offsetLeft, w: el.offsetWidth });
+  };
+  // Re-measure when the selection or the labels (which carry counts) change, and when the container is resized.
+  useLayoutEffect(measure, [value, tabs.map((t) => t.label).join('|')]);
+  useEffect(() => {
+    if (!list.current || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(list.current);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <div role="tablist" className="flex gap-1 border-b border-line">
+    <div role="tablist" ref={list} className="relative flex gap-1 overflow-x-auto border-b border-line">
       {tabs.map((t) => (
         <button
           key={t.id}
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={`-mb-px border-b-2 px-3 py-1.5 text-[13px] font-medium transition-colors ${value === t.id ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-fg'}`}
+          className={`whitespace-nowrap px-3 py-1.5 text-[13px] font-medium transition-colors ${value === t.id ? 'text-accent' : 'text-muted hover:text-fg'}`}
         >
           {t.label}
         </button>
       ))}
+      {ink && <span aria-hidden className="tabs-ink" style={{ width: ink.w, transform: `translateX(${ink.x}px)` }} />}
     </div>
   );
 }
@@ -168,8 +189,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`card flex max-h-[90vh] w-full flex-col bg-card-solid outline-none ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
+    <div className="backdrop-in fixed inset-0 z-50 grid place-items-center bg-black/50 p-4 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className={`card pop-center flex max-h-[90vh] w-full flex-col bg-card-solid outline-none ${wide ? 'max-w-2xl' : 'max-w-md'}`}>
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <h2 className="text-sm font-semibold">{title}</h2>
           <button className="text-muted hover:text-fg" onClick={onClose} aria-label="Close">
@@ -231,7 +252,7 @@ export function ActionBar({ onRun, runLabel = 'Analyze', running, disabled, onCa
 
 export function Panel({ title, actions, children, pad = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; pad?: boolean }) {
   return (
-    <section className="card overflow-hidden">
+    <section className="card settle overflow-hidden">
       {(title || actions) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
           <h3 className="text-[13px] font-semibold">{title}</h3>
@@ -245,9 +266,9 @@ export function Panel({ title, actions, children, pad = true }: { title?: ReactN
 
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: Tone }) {
   return (
-    <div className="card-pad">
+    <div className="card-pad settle">
       <div className="text-xs font-medium text-muted">{label}</div>
-      <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone === 'warn' ? 'text-warn-fg' : tone === 'danger' ? 'text-danger' : tone === 'ok' ? 'text-ok' : ''}`}>{value}</div>
+      <div className={`mt-1 text-2xl font-semibold tabular-nums ${tone === 'warn' ? 'text-warn-fg' : tone === 'danger' ? 'text-danger' : tone === 'ok' ? 'text-ok' : ''}`}><CountUp value={value} /></div>
       {sub && <div className="mt-0.5 text-xs text-muted">{sub}</div>}
     </div>
   );

@@ -86,8 +86,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   let lastGroup = '';
   return (
-    <div className="fixed inset-0 z-50 grid place-items-start justify-items-center bg-black/50 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label="Command palette" className="glass card w-full max-w-xl overflow-hidden" onKeyDown={onKey}>
+    <div className="backdrop-in fixed inset-0 z-50 grid place-items-start justify-items-center bg-black/50 p-4 pt-[12vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div role="dialog" aria-modal="true" aria-label="Command palette" className="pop-center glass card w-full max-w-xl overflow-hidden" onKeyDown={onKey}>
         <div className="flex items-center gap-2 border-b border-line px-3">
           <Search size={16} className="text-muted" aria-hidden />
           <input

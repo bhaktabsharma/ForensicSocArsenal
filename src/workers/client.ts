@@ -4,7 +4,22 @@ import type { TaskMap } from './tasks';
 export interface RunOptions {
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
+  /** Terminate the worker and reject with a `TimeoutError` after this many milliseconds. Needs a real worker. */
+  timeoutMs?: number;
+  /**
+   * Never fall back to the main thread: reject instead when no worker can be started. For tasks that can run
+   * forever (user-supplied regular expressions), where only terminating a worker can stop them.
+   */
+  requireWorker?: boolean;
 }
+
+export function timeoutError(ms: number): Error {
+  const e = new Error(`Stopped after ${ms.toLocaleString()} ms. The work was still running, so it was ended.`);
+  e.name = 'TimeoutError';
+  return e;
+}
+
+const noWorker = () => new Error('This browser cannot start a background worker, and this task is only run in one so it can be stopped safely.');
 
 type Msg =
   | { type: 'progress'; done: number; total: number }
@@ -23,18 +38,21 @@ async function runOnMainThread<K extends keyof TaskMap>(task: K, args: TaskMap[K
  */
 export function runTask<K extends keyof TaskMap>(task: K, args: TaskMap[K]['args'], opts: RunOptions = {}): Promise<TaskMap[K]['result']> {
   if (opts.signal?.aborted) return Promise.reject(abortError());
-  if (typeof Worker === 'undefined') return runOnMainThread(task, args, opts);
+  if (typeof Worker === 'undefined') return opts.requireWorker ? Promise.reject(noWorker()) : runOnMainThread(task, args, opts);
 
   return new Promise((resolve, reject) => {
     let worker: Worker;
     try {
       worker = new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' });
     } catch {
-      runOnMainThread(task, args, opts).then(resolve, reject);
+      if (opts.requireWorker) reject(noWorker());
+      else runOnMainThread(task, args, opts).then(resolve, reject);
       return;
     }
     let started = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const cleanup = () => {
+      if (timer !== undefined) clearTimeout(timer);
       opts.signal?.removeEventListener('abort', onAbort);
       worker.terminate();
     };
@@ -43,6 +61,12 @@ export function runTask<K extends keyof TaskMap>(task: K, args: TaskMap[K]['args
       reject(abortError());
     };
     opts.signal?.addEventListener('abort', onAbort, { once: true });
+    if (opts.timeoutMs !== undefined) {
+      timer = setTimeout(() => {
+        cleanup();
+        reject(timeoutError(opts.timeoutMs as number));
+      }, opts.timeoutMs);
+    }
 
     worker.onmessage = (e: MessageEvent<Msg>) => {
       started = true;
@@ -60,7 +84,8 @@ export function runTask<K extends keyof TaskMap>(task: K, args: TaskMap[K]['args
       ev.preventDefault();
       cleanup();
       // A worker that never produced a message failed to load (blocked, unsupported): fall back.
-      if (!started) runOnMainThread(task, args, opts).then(resolve, reject);
+      if (!started && !opts.requireWorker) runOnMainThread(task, args, opts).then(resolve, reject);
+      else if (!started) reject(noWorker());
       else reject(new Error(ev.message || 'The analysis worker crashed.'));
     };
     worker.postMessage({ task, args });
