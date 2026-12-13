@@ -24,7 +24,7 @@ function cspPlugin(): Plugin {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self'",
+    "connect-src 'self' http://localhost:11434 http://127.0.0.1:11434 https:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",
@@ -49,7 +49,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['favicon.svg', 'theme-init.js', 'icons/*.png'],
+      includeAssets: ['favicon.svg', 'theme-init.js', 'arsenal-ai.js', 'icons/*.png'],
       manifest: {
         name: 'DFIR & SOC Investigation Platform',
         short_name: 'DFIR Platform',
