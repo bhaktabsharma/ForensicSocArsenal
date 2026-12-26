@@ -2,6 +2,8 @@
 
 A browser-only digital forensics and SOC analysis workbench. It is a static site (React, TypeScript, Vite, Tailwind) that runs entirely in the analyst's browser and deploys to **GitHub Pages**. There is no server, database, container or account.
 
+**Live demo:** https://bhaktabsharma.github.io/ForensicSocArsenal/
+
 ![Dashboard](docs/screenshots/dashboard-dark.png)
 
 ## What it is, and what it is not (honest status)
